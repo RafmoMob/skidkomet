@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Скидкомёт</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: липкая шапка с поиском → вкладки → сетка карточек; детали игры в выезжающей панели справа */
+:root {
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --ink: #141a26;
+  --muted: #5d6779;
+  --line: #d9dee8;
+  --accent: #2f5bff;
+  --price: #0c8a4f;
+  --hot: #e2402b;
+  --tag: #fff3c4;
+  --tag-ink: #6b4d00;
+  --font-display: 'Unbounded', 'Arial Black', sans-serif;
+  --font-body: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131c; --surface: #171d29; --ink: #e9edf5; --muted: #8e98ab; --line: #273042;
+    --accent: #6f8cff; --price: #3fd18a; --hot: #ff6a52; --tag: #3a3214; --tag-ink: #ffd76a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131c; --surface: #171d29; --ink: #e9edf5; --muted: #8e98ab; --line: #273042;
+  --accent: #6f8cff; --price: #3fd18a; --hot: #ff6a52; --tag: #3a3214; --tag-ink: #ffd76a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; gap: 20px; padding-block: 14px; flex-wrap: wrap; }
+.logo { font: 800 22px/1 var(--font-display); letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.logo i { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--hot); color: #fff; font-style: normal; font-size: 15px; transform: rotate(-8deg); }
+.search { flex: 1 1 280px; display: flex; min-width: 0; }
+.search input { flex: 1; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; background: var(--surface); }
+.search button { padding: 0 18px; border: 0; border-radius: 0 10px 10px 0; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.cur { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 600; cursor: pointer; }
+.tabs { display: flex; gap: 4px; padding-bottom: 10px; overflow-x: auto; }
+.tab { padding: 8px 14px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+.tab .n { font: 700 11px var(--font-mono); background: var(--hot); color: #fff; border-radius: 99px; padding: 1px 6px; margin-left: 4px; }
+
+main { padding-block: 22px 60px; }
+h2 { font: 600 20px/1.2 var(--font-display); margin: 0 0 4px; text-wrap: balance; }
+.sub { color: var(--muted); margin: 0 0 16px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); cursor: pointer; font-size: 13px; font-weight: 500; }
+.chip img { width: 16px; height: 16px; }
+.chip[aria-pressed="false"] { opacity: .5; }
+.filters select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: pointer; text-align: left; padding: 0; transition: transform .15s ease, border-color .15s; }
+.card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.card .img { position: relative; aspect-ratio: 460 / 215; background: var(--line); }
+.card .img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.off { position: absolute; top: 8px; left: 8px; background: var(--hot); color: #fff; font: 700 13px var(--font-mono); padding: 3px 7px; border-radius: 6px; }
+.card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.card .t { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.store { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); min-width: 0; }
+.store img { width: 16px; height: 16px; flex: none; }
+.price { font: 700 17px var(--font-mono); color: var(--price); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price s { font-size: 12px; color: var(--muted); font-weight: 500; margin-right: 6px; }
+.free { color: var(--hot); }
+.rating { font-size: 12px; color: var(--muted); }
+
+.give { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.gcard { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.gcard img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: var(--line); }
+.gcard .body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; background: var(--tag); color: var(--tag-ink); padding: 2px 8px; border-radius: 6px; }
+.btn { display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 9px; border: 0; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; }
+.btn.ghost { background: none; border: 1px solid var(--line); color: var(--ink); }
+
+.empty, .err { padding: 40px 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+.err { color: var(--hot); }
+.skel { background: linear-gradient(90deg, var(--surface), var(--line), var(--surface)); background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 12px; height: 220px; }
+@keyframes sh { to { background-position: -200% 0; } }
+
+/* Панель игры */
+.scrim { position: fixed; inset: 0; background: rgb(0 0 0 / .45); z-index: 30; }
+aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100%); background: var(--bg); z-index: 31; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 16px) max(18px, env(safe-area-inset-right, 0px)) 30px 18px; box-shadow: -10px 0 40px rgb(0 0 0 / .25); }
+aside .close { float: right; border: 0; background: var(--surface); width: 36px; height: 36px; border-radius: 9px; cursor: pointer; font-size: 18px; }
+aside .hero { width: 100%; border-radius: 10px; margin: 8px 0 12px; aspect-ratio: 460 / 215; object-fit: cover; background: var(--line); }
+aside h3 { font: 600 19px/1.25 var(--font-display); margin: 0 0 6px; }
+.low { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+.low b { color: var(--ink); font-family: var(--font-mono); }
+table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 10px; overflow: hidden; }
+td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+tr:first-child td { border-top: 0; }
+tr.best td { background: color-mix(in srgb, var(--price) 10%, transparent); }
+td.p { text-align: right; font: 700 15px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.p s { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+td a { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.watch { margin-top: 18px; padding: 14px; background: var(--surface); border-radius: 10px; display: flex; flex-direction: column; gap: 10px; }
+.watch label { font-size: 13px; color: var(--muted); }
+.watch .f { display: flex; gap: 8px; }
+.watch input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); font-family: var(--font-mono); }
+
+.tgbox { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.tgbox p { margin: 0; flex: 1 1 260px; min-width: 0; color: var(--muted); font-size: 14px; }
+.tgbox b { color: var(--ink); }
+.btn.tg { background: #229ed9; }
+.tgdot { width: 10px; height: 10px; border-radius: 50%; background: var(--price); flex: none; }
+.wl { display: flex; flex-direction: column; gap: 10px; }
+.witem { display: grid; grid-template-columns: 120px 1fr auto; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.witem img { width: 120px; aspect-ratio: 460 / 215; object-fit: cover; border-radius: 7px; background: var(--line); }
+.witem .info { min-width: 0; cursor: pointer; }
+.witem.hit { border-color: var(--price); }
+.hitmsg { color: var(--price); font-weight: 600; font-size: 13px; }
+.x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; }
+@media (max-width: 560px) {
+  .witem { grid-template-columns: 84px 1fr; }
+  .witem img { width: 84px; }
+  .witem .x { grid-column: 2; justify-self: start; }
+}
+footer { color: var(--muted); font-size: 12px; padding-block: 0 30px; }
+footer a { color: inherit; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; z-index: 40; font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .card, .skel { transition: none; animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <div class="logo"><i>%</i>Скидкомёт</div>
+      <form class="search" id="searchForm" role="search">
+        <input id="q" type="search" placeholder="Найти игру: Cyberpunk, Hades, Witcher…" autocomplete="off" aria-label="Название игры">
+        <button type="submit">Найти</button>
+      </form>
+      <select id="cur" class="cur" aria-label="Валюта">
+        <option value="RUB">₽ RUB</option><option value="USD">$ USD</option><option value="EUR">€ EUR</option>
+        <option value="KZT">₸ KZT</option><option value="UAH">₴ UAH</option><option value="BYN">Br BYN</option><option value="UZS">UZS</option>
+      </select>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="deals" aria-selected="true">🔥 Скидки</button>
+      <button class="tab" role="tab" data-tab="free" aria-selected="false">🎁 Раздачи</button>
+      <button class="tab" role="tab" data-tab="watch" aria-selected="false">👀 Мой список и Telegram <span class="n" id="wlCount" hidden></span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="view"></main>
+<footer class="wrap">Магазины отдают цены в долларах, мы пересчитываем их по курсу <span id="rateInfo"></span>. Реальная цена в региональном магазине может отличаться. Цены обновляются раз в 10 минут. Данные: <a href="https://www.cheapshark.com" target="_blank" rel="noopener">CheapShark</a> и <a href="https://www.gamerpower.com" target="_blank" rel="noopener">GamerPower</a>.</footer>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside id="panel" hidden aria-label="Сравнение цен"></aside>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const MAIN_STORES = ['1', '25', '7', '11', '15', '3']; // Steam, Epic, GOG, Humble, Fanatical, GMG
+const state = { tab: 'deals', stores: {}, activeStores: new Set(MAIN_STORES), sort: 'Deal Rating', max: '', cur: 'RUB', rates: { USD: 1 } };
+try { state.cur = localStorage.getItem('cur') || 'RUB'; } catch {}
+const $ = (s) => document.querySelector(s);
+const view = $('#view');
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Все цены приходят в долларах; переводим в выбранную валюту
+const rate = () => state.rates[state.cur] || 1;
+const toCur = (usd) => +usd * rate();
+const fmt = (usd) => {
+  const v = toCur(usd);
+  const digits = ['USD', 'EUR', 'BYN'].includes(state.cur) ? 2 : 0;
+  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: state.cur, currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+};
+const money = (v) => (+v === 0 ? '<span class="free">Бесплатно</span>' : fmt(v));
+const dealUrl = (id) => 'https://www.cheapshark.com/redirect?dealID=' + encodeURIComponent(decodeURIComponent(id));
+const img = (steamAppID, thumb) => (steamAppID ? `https://cdn.cloudflare.steamstatic.com/steam/apps/${steamAppID}/header.jpg` : thumb);
+const storeIcon = (id) => state.stores[id] ? `<img src="https://www.cheapshark.com${state.stores[id].images.icon}" alt="">` : '';
+const storeName = (id) => state.stores[id]?.storeName || 'Магазин';
+
+async function api(path) {
+  const r = await fetch(path);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Сервер не ответил');
+  return data;
+}
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600);
+}
+
+// ---- Список отслеживания (хранится в браузере) ----
+function loadWl() { try { return JSON.parse(localStorage.getItem('wl') || '[]'); } catch { return []; } }
+function saveWl(list) { try { localStorage.setItem('wl', JSON.stringify(list)); } catch {} updateWlCount(); syncTg(); }
+function updateWlCount() { const n = loadWl().length, el = $('#wlCount'); el.textContent = n; el.hidden = !n; }
+
+// ---- Telegram: сайт хранит секретный код, по которому бот узнаёт этот браузер ----
+function tgCode() {
+  let c = state.tgCode;
+  try { c = localStorage.getItem('tgCode') || c; } catch {}
+  if (!c) {
+    c = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+    try { localStorage.setItem('tgCode', c); } catch {}
+  }
+  return (state.tgCode = c);
+}
+function syncTg() {
+  return fetch('/api/tg/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: tgCode(), cur: state.cur, watch: loadWl() }) })
+    .then((r) => r.json()).catch(() => ({}));
+}
+async function renderTgBox() {
+  const box = $('#tgBox');
+  if (!box) return;
+  let s;
+  try { s = await api('/api/tg/status?code=' + tgCode()); } catch { box.hidden = true; return; }
+  if (!s.enabled) {
+    box.innerHTML = '<p>Уведомления в Telegram пока выключены: нужно добавить токен бота в <b>config.json</b> (как это сделать, написано в README.md) и перезапустить сайт.</p>';
+  } else if (s.linked) {
+    box.innerHTML = `<span class="tgdot"></span><p><b>Telegram подключён.</b> Бот @${esc(s.bot)} пришлёт сообщение, когда игра из списка подешевеет до нужной цены, а ещё о новых раздачах и крупных скидках. Что присылать, можно выбрать командой /settings.</p>`;
+  } else {
+    box.innerHTML = `<p><b>Получай уведомления в Telegram:</b> о падении цен на игры из списка, новых раздачах и крупных скидках.</p>
+      <a class="btn tg" id="tgLink" href="https://t.me/${esc(s.bot)}?start=${tgCode()}" target="_blank" rel="noopener">Подключить Telegram</a>`;
+    $('#tgLink').addEventListener('click', async () => {
+      await syncTg();
+      // Ждём, пока человек нажмёт «Старт» в боте
+      for (let i = 0; i < 40 && $('#tgBox'); i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        const st = await api('/api/tg/status?code=' + tgCode()).catch(() => ({}));
+        if (st.linked) { await syncTg(); toast('Telegram подключён'); return renderTgBox(); }
+      }
+    });
+  }
+}
+
+// ---- Вкладки ----
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+function show(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  ({ deals: renderDeals, free: renderFree, watch: renderWatch })[tab]();
+}
+
+const skeleton = (n = 8) => `<div class="grid">${'<div class="skel"></div>'.repeat(n)}</div>`;
+
+function dealCard(d) {
+  const off = Math.round(+d.savings);
+  return `<button class="card" data-game="${esc(d.gameID)}">
+    <div class="img"><img loading="lazy" src="${esc(img(d.steamAppID, d.thumb))}" alt="" onerror="this.src='${esc(d.thumb)}'">${off > 0 ? `<span class="off">−${off}%</span>` : ''}</div>
+    <div class="body">
+      <div class="t">${esc(d.title)}</div>
+      ${d.steamRatingText ? `<div class="rating">Steam: ${esc(d.steamRatingText)} · ${esc(d.steamRatingPercent)}%</div>` : ''}
+      <div class="row"><span class="store">${storeIcon(d.storeID)}${esc(storeName(d.storeID))}</span>
+      <span class="price">${+d.normalPrice > +d.salePrice ? `<s>${fmt(d.normalPrice)}</s>` : ''}${money(d.salePrice)}</span></div>
+    </div></button>`;
+}
+
+async function renderDeals() {
+  const chips = MAIN_STORES.map((id) => `<button class="chip" data-store="${id}" aria-pressed="${state.activeStores.has(id)}">${storeIcon(id)}${esc(storeName(id))}</button>`).join('');
+  view.innerHTML = `<h2>Лучшие скидки сейчас</h2><p class="sub">Сравниваем Steam, Epic, GOG и магазины ключей. Нажми на игру, чтобы увидеть цены во всех магазинах.</p>
+    <div class="filters">${chips}
+      <select id="sort" aria-label="Сортировка">
+        ${[['Deal Rating', 'Самые выгодные'], ['Savings', 'Самая большая скидка'], ['Price', 'Самые дешёвые'], ['Recent', 'Новые скидки'], ['Reviews', 'Лучшие отзывы']]
+          .map(([v, l]) => `<option value="${v}" ${state.sort === v ? 'selected' : ''}>${l}</option>`).join('')}
+      </select>
+      <select id="max" aria-label="Цена до">
+        ${[['', 'Любая цена'], ['5', 'До ' + fmt(5)], ['10', 'До ' + fmt(10)], ['20', 'До ' + fmt(20)]].map(([v, l]) => `<option value="${v}" ${state.max === v ? 'selected' : ''}>${l}</option>`).join('')}
+      </select>
+    </div><div id="list">${skeleton()}</div>`;
+  view.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+    const id = c.dataset.store;
+    if (state.activeStores.has(id) && state.activeStores.size > 1) state.activeStores.delete(id); else state.activeStores.add(id);
+    renderDeals();
+  }));
+  $('#sort').onchange = (e) => { state.sort = e.target.value; renderDeals(); };
+  $('#max').onchange = (e) => { state.max = e.target.value; renderDeals(); };
+  try {
+    const p = new URLSearchParams({ stores: [...state.activeStores].join(','), sort: state.sort, max: state.max });
+    const deals = await api('/api/deals?' + p);
+    // Одна игра — одна карточка (оставляем самое дешёвое предложение)
+    const seen = new Map();
+    deals.forEach((d) => { const o = seen.get(d.gameID); if (!o || +d.salePrice < +o.salePrice) seen.set(d.gameID, d); });
+    $('#list').innerHTML = seen.size ? `<div class="grid">${[...seen.values()].map(dealCard).join('')}</div>` : '<div class="empty">Скидок с такими фильтрами нет.</div>';
+  } catch (e) { $('#list').innerHTML = `<div class="err">Не удалось загрузить скидки. Запусти ярлык «Скидкомёт» на рабочем столе и не закрывай чёрное окно, потом обнови страницу. (${esc(e.message)})</div>`; }
+}
+
+async function renderSearch(q) {
+  document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', 'false'));
+  view.innerHTML = `<h2>Поиск: «${esc(q)}»</h2><p class="sub">Показана самая низкая цена среди всех магазинов.</p><div id="list">${skeleton(4)}</div>`;
+  try {
+    const res = await api('/api/search?q=' + encodeURIComponent(q));
+    $('#list').innerHTML = res.length ? `<div class="grid">${res.map((g) => `<button class="card" data-game="${esc(g.gameID)}">
+      <div class="img"><img loading="lazy" src="${esc(img(g.steamAppID, g.thumb))}" alt="" onerror="this.src='${esc(g.thumb)}'"></div>
+      <div class="body"><div class="t">${esc(g.external)}</div><div class="row"><span class="store">от</span><span class="price">${money(g.cheapest)}</span></div></div></button>`).join('')}</div>`
+      : '<div class="empty">Ничего не нашлось. Попробуй написать название на английском.</div>';
+  } catch (e) { $('#list').innerHTML = `<div class="err">Поиск не сработал: ${esc(e.message)}</div>`; }
+}
+
+async function renderFree() {
+  view.innerHTML = `<h2>Раздачи: забирай бесплатно</h2><p class="sub">Игры, которые сейчас отдают даром в Steam, Epic, GOG и других местах.</p><div id="list">${skeleton(6)}</div>`;
+  try {
+    const list = await api('/api/giveaways');
+    $('#list').innerHTML = `<div class="give">${list.slice(0, 30).map((g) => `<article class="gcard">
+      <img loading="lazy" src="${esc(g.image)}" alt="">
+      <div class="body">
+        <div><span class="badge">${esc(g.platforms)}</span></div>
+        <div class="t" style="font-weight:600">${esc(g.title.replace(/ Giveaway$/i, ''))}</div>
+        <div class="rating">${parseFloat(String(g.worth).replace('$', '')) > 0 ? `Обычно стоит <b>${fmt(parseFloat(String(g.worth).replace('$', '')))}</b> · ` : ''}${g.end_date && g.end_date !== 'N/A' ? 'до ' + new Date(g.end_date.replace(' ', 'T')).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : 'срок не указан'}</div>
+        <div class="row"><a class="btn" href="${esc(g.open_giveaway_url)}" target="_blank" rel="noopener">Забрать</a></div>
+      </div></article>`).join('')}</div>`;
+  } catch (e) { $('#list').innerHTML = `<div class="err">Не удалось загрузить раздачи: ${esc(e.message)}</div>`; }
+}
+
+async function renderWatch() {
+  const wl = loadWl();
+  view.innerHTML = `<h2>Мой список</h2><p class="sub">Укажи желаемую цену, и мы покажем, когда игра подешевеет до неё.</p><div class="tgbox" id="tgBox"><p>Проверяем Telegram…</p></div><div id="list"></div>`;
+  renderTgBox();
+  if (!wl.length) { $('#list').innerHTML = '<div class="empty">Список пуст. Открой любую игру и нажми «Следить за ценой».</div>'; return; }
+  $('#list').innerHTML = skeleton(2);
+  let data = {};
+  try { data = await api('/api/games?ids=' + wl.map((w) => w.id).join(',')); } catch {}
+  let hits = 0;
+  $('#list').innerHTML = `<div class="wl">${wl.map((w) => {
+    const g = data[w.id];
+    const best = g?.deals?.reduce((a, d) => (+d.price < +a.price ? d : a), g.deals[0]);
+    const hit = best && +best.price <= +w.target;
+    if (hit) hits++;
+    return `<div class="witem ${hit ? 'hit' : ''}">
+      <img src="${esc(img(w.steamAppID, w.thumb))}" alt="">
+      <div class="info" data-game="${esc(w.id)}"><div class="t" style="font-weight:600">${esc(w.title)}</div>
+        <div class="rating">Сейчас: <b class="price" style="font-size:14px">${best ? money(best.price) : '—'}</b>${best ? ' в ' + esc(storeName(best.storeID)) : ''} · жду ≤ ${fmt(w.target)}</div>
+        ${hit ? '<div class="hitmsg">Цена дошла! Пора брать.</div>' : ''}</div>
+      <button class="x" data-del="${esc(w.id)}">Убрать</button></div>`;
+  }).join('')}</div>`;
+  view.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { saveWl(loadWl().filter((w) => w.id !== b.dataset.del)); renderWatch(); }));
+  if (hits && 'Notification' in window && Notification.permission === 'granted') new Notification('Скидкомёт', { body: `Подешевело игр из твоего списка: ${hits}` });
+}
+
+// ---- Панель сравнения цен ----
+view.addEventListener('click', (e) => { const el = e.target.closest('[data-game]'); if (el) openGame(el.dataset.game); });
+function closePanel() { $('#panel').hidden = $('#scrim').hidden = true; }
+$('#scrim').onclick = closePanel;
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closePanel());
+
+async function openGame(id) {
+  const panel = $('#panel');
+  panel.hidden = $('#scrim').hidden = false;
+  panel.innerHTML = '<button class="close" aria-label="Закрыть">✕</button><div class="skel" style="margin-top:56px"></div>';
+  panel.querySelector('.close').onclick = closePanel;
+  try {
+    const g = await api('/api/game?id=' + encodeURIComponent(id));
+    const deals = [...g.deals].sort((a, b) => a.price - b.price);
+    const ever = g.cheapestPriceEver;
+    const watched = loadWl().find((w) => w.id === id);
+    panel.innerHTML = `<button class="close" aria-label="Закрыть">✕</button>
+      <img class="hero" src="${esc(img(g.info.steamAppID, g.info.thumb))}" alt="" onerror="this.src='${esc(g.info.thumb)}'">
+      <h3>${esc(g.info.title)}</h3>
+      <div class="low">${ever ? `Исторический минимум: <b>${money(ever.price)}</b> (${new Date(ever.date * 1000).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })})` : ''}</div>
+      <table>${deals.map((d, i) => `<tr class="${i === 0 ? 'best' : ''}">
+        <td><span class="store" style="color:var(--ink);font-size:14px">${storeIcon(d.storeID)}${esc(storeName(d.storeID))}</span>${i === 0 ? '<div class="rating">самая низкая цена</div>' : ''}</td>
+        <td class="p">${+d.retailPrice > +d.price ? `<s>${fmt(d.retailPrice)}</s>` : ''}${money(d.price)}</td>
+        <td><a href="${dealUrl(d.dealID)}" target="_blank" rel="noopener">Купить →</a></td></tr>`).join('')}</table>
+      <div class="watch">
+        <label for="target">${watched ? 'Ты уже следишь. Можно поменять желаемую цену' : 'Сообщить, когда цена опустится до'} (${state.cur}):</label>
+        <div class="f"><input id="target" type="number" min="0" step="any" value="${Math.round(toCur(watched ? watched.target : (deals[0]?.price || 0) * 0.7) * 100) / 100}">
+        <button class="btn" id="watchBtn">${watched ? 'Сохранить' : 'Следить за ценой'}</button></div>
+      </div>`;
+    panel.querySelector('.close').onclick = closePanel;
+    $('#watchBtn').onclick = () => {
+      const typed = parseFloat($('#target').value);
+      if (isNaN(typed)) return toast('Введи цену числом, например 500');
+      const target = typed / rate(); // храним в долларах, чтобы смена валюты ничего не ломала
+      const list = loadWl().filter((w) => w.id !== id);
+      list.push({ id, title: g.info.title, thumb: g.info.thumb, steamAppID: g.info.steamAppID, target });
+      saveWl(list);
+      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+      toast('Добавлено в «Мой список»');
+      if (state.tab === 'watch') renderWatch();
+    };
+  } catch (e) { panel.innerHTML += `<div class="err" style="margin-top:16px">Не удалось загрузить цены: ${esc(e.message)}</div>`; }
+}
+
+$('#searchForm').addEventListener('submit', (e) => { e.preventDefault(); const q = $('#q').value.trim(); if (q) renderSearch(q); });
+
+// ---- Старт ----
+(async () => {
+  // Файл открыли напрямую, без сервера: переходим на настоящий адрес, если сервер запущен
+  if (location.protocol === 'file:') {
+    view.innerHTML = `<div class="err">Эта страница открыта как файл, поэтому цены не загрузятся.<br>
+      Закрой её и запусти ярлык <b>«Скидкомёт»</b> на рабочем столе. Если он уже запущен, открой <a href="http://localhost:5173">localhost:5173</a>.</div>`;
+    fetch('http://localhost:5173/', { mode: 'no-cors' }).then(() => location.replace('http://localhost:5173')).catch(() => {});
+    return;
+  }
+  updateWlCount();
+  view.innerHTML = skeleton();
+  const [stores, rates] = await Promise.allSettled([api('/api/stores'), api('/api/rates')]);
+  if (stores.status === 'fulfilled') stores.value.forEach((s) => (state.stores[s.storeID] = s));
+  if (rates.status === 'fulfilled' && rates.value.rates) state.rates = rates.value.rates;
+  else state.cur = 'USD'; // без курсов показываем как есть
+  const sel = $('#cur');
+  sel.value = state.cur;
+  const updateRateInfo = () => ($('#rateInfo').textContent = state.cur === 'USD' ? '' : `(1 $ = ${toCur(1).toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ${state.cur})`);
+  updateRateInfo();
+  sel.onchange = () => {
+    state.cur = sel.value;
+    try { localStorage.setItem('cur', state.cur); } catch {}
+    updateRateInfo();
+    syncTg();
+    closePanel();
+    show(state.tab);
+  };
+  show('deals');
+  syncTg();
+})();
+</script>
+</body>
+</html>
